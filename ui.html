@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Flautas — UI compacta (3 paneles)</title>
+<style>
+  :root{
+    --bg:#0f131a; --panel:#131926; --ink:#e9eef6; --muted:#9aa5b1;
+    --line-top:#00E5FF;          /* Base */
+    --line-inv:#FF6B00;          /* Inversa */
+    --dash:#8b93a6;
+  }
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;overflow-x:hidden}
+  .wrap{max-width:1240px;width:1240px;margin:8px 0 8px 8px}
+  .grid3{display:grid;grid-template-columns: 0.9fr 0.9fr 1.2fr;gap:12px;align-items:start}
+  @media (max-width:1240px){.wrap{width:auto;max-width:none;margin:8px}}
+  @media (max-width:1200px){.grid3{grid-template-columns:1fr}}
+
+  .panel{background:var(--panel);border-radius:10px;padding:10px 12px;box-shadow:0 1px 4px #0006}
+  h2{font-size:16px;margin:2px 0 8px}
+
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .idbadge{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:12px; color:#cfe1ff; background:#1a2233;
+    border:1px solid #2a344a; border-radius:999px; padding:2px 8px;
+  }
+
+  .row{display:grid;grid-template-columns: repeat(2, max-content);gap:10px}
+  .ctrl{margin:4px 0; display:flex; flex-direction:column; align-items:flex-start}
+  .ctrl label{font-size:12px;color:var(--muted);white-space:nowrap}
+  .ctrl label .val{font-variant-numeric:tabular-nums}
+  .ctrl input[type=range]{display:block; box-sizing:border-box}
+  .fixedW{width:0px;max-width:0px;min-width:0px}
+
+  .ctrl .title{display:block;color:#ffffff;font-size:14px;line-height:1.15;margin-bottom:2px}
+  .ctrl .mmline{display:block;color:#ffffff;font-size:14px;line-height:1.15}
+
+  .miniModes{display:flex; gap:12px; align-items:center; margin:4px 0 2px 0;}
+  .miniModes label{font-size:14px; color:#ffffff;}
+
+  .canvas-box{border-radius:10px;border:1px solid #0008;background:#0d1118;padding:6px;margin-bottom:6px}
+  .legend{font-size:13px;color:var(--muted);margin-top:6px}
+
+  #chartBox{ margin-bottom:0; }
+  #chartBox .legend{ margin-top:2px; margin-bottom:0; }
+
+  .key{display:inline-flex;align-items:center;gap:6px;margin-left:8px}
+  .sq{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:middle}
+
+  .modeRow{display:flex;gap:14px;align-items:center;margin-top:6px;margin-bottom:6px;font-size:15px}
+  .modeRow label{font-size:15px}
+  .btn{background:#1a2233;color:#cfe1ff;border:1px solid #2a344a;border-radius:10px;padding:8px 12px;font-size:15px;cursor:pointer}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btnRow{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .muted{color:var(--muted);font-size:12px;margin:6px 0 8px}
+
+  .ranges-wrap{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .subpanel{background:#111625;border-radius:10px;padding:10px;border:1px solid #0008}
+  .subpanel h3{margin:0 0 8px 0;font-size:15px}
+  .which{font-size:15px;margin:4px 0 8px 0}
+  .toggle-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid #2a344a;border-radius:999px;background:#1a2233;color:#cfe1ff;margin-right:6px;cursor:pointer;user-select:none}
+  .toggle-chip.active{background:#2a3a5a;border-color:#3d4b6a}
+  .range-grid{display:grid;grid-template-columns:140px repeat(3, 1fr) 210px;gap:8px;align-items:center}
+  .colhdr{font-size:12px;color:#cfd9e6;opacity:.9}
+  .range-grid input{width:100%;padding:6px 8px;border-radius:8px;border:1px solid #2a344a;background:#0f1624;color:#e9eef6;font-size:14px}
+  .range-label{justify-self:end;margin-right:6px;white-space:nowrap}
+  .param-map{font-size:13px;color:var(--muted);margin:6px 0 0 0}
+
+  .ranges-shell{
+    background:#0d1524;border:1px solid #0a1020;border-radius:12px;padding:12px;
+    display:grid;grid-template-columns:1fr 1fr;gap:12px;box-shadow:0 6px 26px rgba(0,0,0,.35);
+  }
+  @media (max-width:980px){ .ranges-shell{ grid-template-columns:1fr } }
+  .ranges-card{background:#16243a;border:1px solid #0c1a2d;border-radius:10px;padding:10px}
+  .ranges-card h3{ margin:0 0 6px 0; font-size:15px; }
+
+  .rr-which{ margin:6px 0; font-size:13px; }
+  .rr-chips{ margin-bottom:6px; }
+  .rr-chip{display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:999px; margin:0 6px 6px 0; font-size:13px; background:#20304b; border:1px solid #3a517a; cursor:pointer; user-select:none; white-space:nowrap}
+  .rr-chip.active{ background:#2a4270; border-color:#4f70aa; }
+
+  .rr-grid{display:grid;grid-template-columns: 90px 90px 90px 90px 140px;gap:14px; align-items:center}
+  .rr-colhdr{ font-size:13px; }
+  .rr-label{ justify-self:end; margin-right:4px; white-space:nowrap; font-size:13px; }
+  .rr-input{ width:60px; padding:6px 8px; background:#0f192a; border:1px solid #2b3f61; color:#eaf1ff; border-radius:8px; font-size:13px; outline:none }
+  .rr-hint{ font-size:13px; color:#eaf1ff; opacity:.95; padding-left:10px; white-space:nowrap; }
+  .rr-btns{ margin-top:10px; display:flex; flex-direction:column; gap:8px; }
+  .rr-btn{ width:fit-content; padding:7px 12px; font-size:14px; color:#d9e7ff; background:#1b2b46; border:1px solid #2a4170; border-radius:9px; cursor:pointer }
+  .rr-btn:hover{ background:#22365b }
+
+  .idFind{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  .idInput{ width:90px;padding:6px 8px;border-radius:8px;background:#0f192a;border:1px solid #2b3f61;color:#eaf1ff;font-size:14px;outline:none }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="grid3">
+    <!-- ------------------------- BASE ------------------------- -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Flauta Base</h2>
+        <span id="id_base_badge" class="idbadge" style="display:none">ID —</span>
+      </div>
+      <div class="row">
+        <div class="ctrl">
+          <label id="lbl_d_base">
+            <span class="title">d (embocadura)</span>
+            <span class="mmline">mm <span id="d_base_val" class="val"></span></span>
+          </label>
+          <div class="miniModes">
+            <label><input type="radio" name="m_d_base"> Fijo</label>
+            <label><input type="radio" name="m_d_base" checked> Variable</label>
+          </div>
+          <input id="d_base" class="fixedW" type="range" min="0.3" max="18" step="0.1" value="9.0">
+        </div>
+
+        <div class="ctrl">
+          <label id="lbl_x_base">
+            <span class="title">x (posición emboc.)</span>
+            <span class="mmline">mm <span id="x_base_val" class="val"></span></span>
+          </label>
+          <div class="miniModes">
+            <label><input type="radio" name="m_x_base"> Fijo</label>
+            <label><input type="radio" name="m_x_base" checked> Variable</label>
+          </div>
+          <input id="x_base" class="fixedW" type="range" min="9" max="285" step="0.5" value="160">
+        </div>
+
+        <div class="ctrl">
+          <label id="lbl_y_base">
+            <span class="title">y (chimenea)</span>
+            <span class="mmline">mm <span id="y_base_val" class="val"></span></span>
+          </label>
+          <div class="miniModes">
+            <label><input type="radio" name="m_y_base"> Fijo</label>
+            <label><input type="radio" name="m_y_base" checked> Variable</label>
+          </div>
+          <input id="y_base" class="fixedW" type="range" min="0.3" max="15" step="0.1" value="6">
+        </div>
+
+        <div class="ctrl">
+          <label id="lbl_a_base">
+            <span class="title">a_base (cilindro→cono)</span>
+            <span class="mmline">mm <span id="a_base_val" class="val"></span></span>
+          </label>
+          <div class="miniModes">
+            <label><input type="radio" name="m_a_base"> Fijo</label>
+            <label><input type="radio" name="m_a_base" checked> Variable</label>
+          </div>
+          <input id="a_base" class="fixedW" type="range" min="1" max="570" step="1" value="150">
+        </div>
+
+        <div class="ctrl">
+          <label id="lbl_Dt_base">
+            <span class="title">D_tip_base (punta del cono)</span>
+            <span class="mmline">mm <span id="Dt_base_val" class="val"></span></span>
+          </label>
+          <div class="miniModes">
+            <label><input type="radio" name="m_Dt_base"> Fijo</label>
+            <label><input type="radio" name="m_Dt_base" checked> Variable</label>
+          </div>
+          <input id="Dt_base" class="fixedW" type="range" min="0.3" max="18" step="0.1" value="12">
+        </div>
+      </div>
+      <div class="canvas-box">
+        <canvas id="cv_base" width="360" height="190"></canvas>
+        <div class="legend">Geometría — Base</div>
+      </div>
+    </div>
+
+    <!-- ------------------------ INVERSA ------------------------ -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Flauta Inversa</h2>
+        <span id="id_inv_badge" class="idbadge" style="display:none">ID —</span>
+      </div>
+      <div class="row">
+        <div class="ctrl">
+          <label id="lbl_d_inv">
+            <span class="title">d (embocadura)</span>
+            <span class="mmline">mm <span id="d_inv_val" class="val"></span></span>
+          </label>
+          <div class="miniModes">
+            <label><input type="radio" name="m_d_inv"> Fijo</label>
+            <label><input type="radio" name="m_d_inv" checked> Variable</label>
+          </div>
+          <input id="d_inv" class="fixedW" type="range" min="0.3" max="18" step="0.1" value="9.0">
+        </div>
+
+        <div class="ctrl">
+          <label id="lbl_x_inv">
+            <span class="title">x (posición emboc.)</span>
+            <span class="mmline">mm <span id="x_inv_val" class="val"></span></span>
+          </label>
+          <div class="miniModes">
+            <label><input type="radio" name="m_x_inv"> Fijo</label>
+            <label><input type="radio" name="m_x_inv" checked> Variable</label>
+          </div>
+          <input id="x_inv" class="fixedW" type="range" min="9" max="285" step="0.5" value="160">
+        </div>
+
+        <div class="ctrl">
+          <label id="lbl_y_inv">
+            <span class="title">y (chimenea)</span>
+            <span class="mmline">mm <span id="y_inv_val" class="val"></span></span>
+          </label>
+          <div class="miniModes">
+            <label><input type="radio" name="m_y_inv"> Fijo</label>
+            <label><input type="radio" name="m_y_inv" checked> Variable</label>
+          </div>
+          <input id="y_inv" class="fixedW" type="range" min="0.3" max="15" step="0.1" value="6">
+        </div>
+
+        <div class="ctrl">
+          <label id="lbl_a_inv">
+            <span class="title">a_inv (cono→cilindro)</span>
+            <span class="mmline">mm <span id="a_inv_val" class="val"></span></span>
+          </label>
+          <div class="miniModes">
+            <label><input type="radio" name="m_a_inv"> Fijo</label>
+            <label><input type="radio" name="m_a_inv" checked> Variable</label>
+          </div>
+          <input id="a_inv" class="fixedW" type="range" min="0" max="570" step="1" value="150">
+        </div>
+
+        <div class="ctrl">
+          <label id="lbl_Dt_inv">
+            <span class="title">D_tip_inv (inicio cono)</span>
+            <span class="mmline">mm <span id="Dt_inv_val" class="val"></span></span>
+          </label>
+          <div class="miniModes">
+            <label><input type="radio" name="m_Dt_inv"> Fijo</label>
+            <label><input type="radio" name="m_Dt_inv" checked> Variable</label>
+          </div>
+          <input id="Dt_inv" class="fixedW" type="range" min="0.3" max="18" step="0.1" value="12">
+        </div>
+      </div>
+      <div class="canvas-box">
+        <canvas id="cv_inv" width="360" height="190"></canvas>
+        <div class="legend">Geometría — Inversa</div>
+      </div>
+    </div>
+
+    <!-- -------------------- GRÁFICO DERECHO -------------------- -->
+    <div class="panel">
+      <h2>Gráfico de inarmonicidad</h2>
+      <div class="canvas-box" id="chartBox">
+        <canvas id="cv_inh" width="520" height="360"></canvas>
+        <div class="legend">
+          Δ (cents) vs Lᵢ (mm).
+          <span class="key"><span class="sq" style="background:var(--line-top)"></span> Base</span>
+          <span class="key"><span class="sq" style="background:var(--line-inv)"></span> Inversa</span>
+        </div>
+      </div>
+
+      <div class="modeRow">
+        <div><b>Modo:</b></div>
+        <label><input type="radio" name="mode" id="mode_vis" checked> Visualización</label>
+        <label><input type="radio" name="mode" id="mode_calc"> Cálculo de geometría</label>
+      </div>
+
+      <div class="btnRow">
+        <button class="btn" id="btn_calc_base">calcular curva flauta base</button>
+        <button class="btn" id="btn_calc_inv">calcular curva flauta inversa</button>
+        <button class="btn" id="btn_pair">calcular parejas óptimas</button>
+        <div id="busy" class="muted" style="display:none">calculando…</div>
+      </div>
+
+      <!-- Buscador por ID -->
+      <div class="idFind">
+        <label for="id_lookup" style="font-size:14px;">ID:</label>
+        <input id="id_lookup" class="idInput" type="number" min="1" step="1" placeholder="ej: 12">
+        <button class="btn" id="btn_find_base">buscar Base por ID</button>
+        <button class="btn" id="btn_find_inv">buscar Inversa por ID</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= (Sección de rangos, visual) ======= -->
+  <div class="panel" style="margin-top:12px;">
+    <h2>Cálculo por rangos</h2>
+    <div class="param-map">
+      d: diámetro de la embocadura • x: posición de embocadura • y: altura de la chimenea •
+      a: transición cono–cilindro • D_tip: diámetro en la punta del cono.
+    </div>
+    <div class="ranges-shell">
+      <section class="ranges-card" aria-labelledby="rr-base-ttl">
+        <h3 id="rr-base-ttl">Flauta Base — rangos</h3>
+        <div class="rr-which"><b>¿Cuáles calcular?</b></div>
+        <div class="rr-chips">
+          <span class="rr-chip active" data-p="d">d</span><span class="rr-chip active" data-p="x">x</span>
+          <span class="rr-chip active" data-p="y">y</span><span class="rr-chip active" data-p="a">a</span>
+          <span class="rr-chip active" data-p="D_tip">D_tip</span>
+        </div>
+        <div class="rr-grid">
+          <div></div><div class="rr-colhdr">Inicio</div><div class="rr-colhdr">Fin</div><div class="rr-colhdr">Paso</div><div class="rr-colhdr">Rango total permitido</div>
+          <div class="rr-label">d (mm):</div><input class="rr-input" type="number" step="0.1" value="6"><input class="rr-input" type="number" step="0.1" value="12"><input class="rr-input" type="number" step="0.1" value="0.5"><div class="rr-hint">[0.3, 18]</div>
+          <div class="rr-label">x (mm):</div><input class="rr-input" type="number" step="0.5" value="60"><input class="rr-input" type="number" step="0.5" value="220"><input class="rr-input" type="number" step="0.5" value="5"><div class="rr-hint">[d/2, 285 − d/2]</div>
+          <div class="rr-label">y (mm):</div><input class="rr-input" type="number" step="0.1" value="3"><input class="rr-input" type="number" step="0.1" value="9"><input class="rr-input" type="number" step="0.1" value="0.5"><div class="rr-hint">[0.3, 15]</div>
+          <div class="rr-label">a (mm):</div><input class="rr-input" type="number" step="1" value="80"><input class="rr-input" type="number" step="1" value="300"><input class="rr-input" type="number" step="1" value="10"><div class="rr-hint">[0, 570]</div>
+          <div class="rr-label">D_tip (mm):</div><input class="rr-input" type="number" step="0.1" value="9"><input class="rr-input" type="number" step="0.1" value="18"><input class="rr-input" type="number" step="0.1" value="0.5"><div class="rr-hint">[0.3, 18]</div>
+        </div>
+        <div class="rr-btns"><button class="rr-btn">calcular rango flauta base</button><button class="rr-btn">buscar geometrías óptimas</button></div>
+      </section>
+
+      <section class="ranges-card" aria-labelledby="rr-inv-ttl">
+        <h3 id="rr-inv-ttl">Flauta Inversa — rangos</h3>
+        <div class="rr-which"><b>¿Cuáles calcular?</b></div>
+        <div class="rr-chips">
+          <span class="rr-chip active" data-p="d">d</span><span class="rr-chip active" data-p="x">x</span>
+          <span class="rr-chip active" data-p="y">y</span><span class="rr-chip active" data-p="a">a</span>
+          <span class="rr-chip active" data-p="D_tip">D_tip</span>
+        </div>
+        <div class="rr-grid">
+          <div></div><div class="rr-colhdr">Inicio</div><div class="rr-colhdr">Fin</div><div class="rr-colhdr">Paso</div><div class="rr-colhdr">Rango total permitido</div>
+          <div class="rr-label">d (mm):</div><input class="rr-input" type="number" step="0.1" value="6"><input class="rr-input" type="number" step="0.1" value="12"><input class="rr-input" type="number" step="0.1" value="0.5"><div class="rr-hint">[0.3, 18]</div>
+          <div class="rr-label">x (mm):</div><input class="rr-input" type="number" step="0.5" value="60"><input class="rr-input" type="number" step="0.5" value="220"><input class="rr-input" type="number" step="0.5" value="5"><div class="rr-hint">[d/2, 285 − d/2]</div>
+          <div class="rr-label">y (mm):</div><input class="rr-input" type="number" step="0.1" value="3"><input class="rr-input" type="number" step="0.1" value="9"><input class="rr-input" type="number" step="0.1" value="0.5"><div class="rr-hint">[0.3, 15]</div>
+          <div class="rr-label">a (mm):</div><input class="rr-input" type="number" step="1" value="80"><input class="rr-input" type="number" step="1" value="300"><input class="rr-input" type="number" step="1" value="10"><div class="rr-hint">[0, 570]</div>
+          <div class="rr-label">D_tip (mm):</div><input class="rr-input" type="number" step="0.1" value="9"><input class="rr-input" type="number" step="0.1" value="18"><input class="rr-input" type="number" step="0.1" value="0.5"><div class="rr-hint">[0.3, 18]</div>
+        </div>
+        <div class="rr-btns"><button class="rr-btn">calcular rango flauta inversa</button></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =================== Config =================== */
+const API = "http://127.0.0.1:8000";
+const L = 570, Di = 18, D_MIN=0.3;
+
+/* RANGOS para normalización (clave del arreglo: [min,max]) */
+const RANGES = { d:[0.3,18], x:[0,285], y:[0.3,15], a:[0,570], Dt:[0.3,18] };
+
+/* =================== Estado =================== */
+const base = { d:9, x:160, y:6, a:150, Dt:12 };
+const inv  = { d:9, x:160, y:6, a:150, Dt:12 };
+let snapshots = { base: [], inv: [] };
+let mode = "vis";
+let currentBaseId = null;
+let currentInvId  = null;
+
+/* Cache de curvas para fallback local */
+const curvesCache = { base:new Map(), inv:new Map() };
+
+/* Locks Fijo/Variable (true = Fijo) */
+const locks = {
+  base: { d:false, x:false, y:false, a:false, Dt:false },
+  inv:  { d:false, x:false, y:false, a:false, Dt:false }
+};
+
+/* =================== Util fetch =================== */
+async function jget(url){ const r = await fetch(url); if(!r.ok) throw new Error(await r.text()); return r.json(); }
+async function jpost(url, data){
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+  if(r.status===409){return {conflict:true}}
+  if(!r.ok){ throw new Error(await r.text()); }
+  return r.json();
+}
+
+/* =================== ANCHO FIJO PARA TODAS LAS BARRAS =================== */
+function setUniformSliderWidth(){
+  const PROBE_TEXT = "D_tip_base (punta del cono) mm 18.0";
+  const EXTRA_PX = 4;
+  const probe = document.createElement('span');
+  probe.textContent = PROBE_TEXT;
+  probe.style.position='absolute';
+  probe.style.visibility='hidden';
+  probe.style.whiteSpace='nowrap';
+  probe.style.font='12px system-ui';
+  document.body.appendChild(probe);
+  const w = Math.ceil(probe.getBoundingClientRect().width + EXTRA_PX);
+  document.body.removeChild(probe);
+  document.querySelectorAll('input[type=range].fixedW').forEach(inp=>{
+    inp.style.width = w + 'px';
+    inp.style.maxWidth = w + 'px';
+    inp.style.minWidth = w + 'px';
+  });
+}
+
+/* =================== Geometría =================== */
+function D_base_at(x, a, Dt){
+  if(a>=L) return Di; if(x<=a) return Di;
+  const b = Math.max(L-a,1e-9); const slope=(Dt-Di)/b;
+  return Di + slope*(x-a);
+}
+function D_inv_at(x, a, Dt){
+  if(a<=0) return Di;
+  if(x<=a){ const slope=(Di-Dt)/Math.max(a,1e-9); return Dt + slope*x; }
+  return Di;
+}
+
+/* =================== Dibujo flautas =================== */
+function drawFlute(canvas, state, isBase){
+  const ctx = canvas.getContext('2d');
+  const w=canvas.width,h=canvas.height; ctx.clearRect(0,0,w,h);
+  const padX=10, padY=8, x2px = mm=>padX+(w-2*padX)*(mm/L);
+  const midY=h/2, yScale=(h-2*padY)/(Di*2);
+  const Dloc = (x)=> (isBase? D_base_at(x,state.a,state.Dt) : D_inv_at(x,state.a,state.Dt));
+
+  const colBorder = isBase ? getComputedStyle(document.documentElement).getPropertyValue('--line-top').trim()
+                           : getComputedStyle(document.documentElement).getPropertyValue('--line-inv').trim();
+
+  /* Guías */
+  ctx.setLineDash([4,6]); ctx.strokeStyle="var(--dash)"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(x2px(state.x), padY); ctx.lineTo(x2px(state.x), h-padY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x2px(state.a), padY); ctx.lineTo(x2px(state.a), h-padY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  /* Borde superior e inferior + cierre al inicio */
+  ctx.lineWidth=2; ctx.strokeStyle=colBorder;
+  ctx.beginPath();
+  for(let mm=0;mm<=L;mm+=5){ const y=midY-(Dloc(mm)/2)*yScale; const X=x2px(mm); if(mm===0)ctx.moveTo(X,y); else ctx.lineTo(X,y); }
+  ctx.stroke();
+  ctx.beginPath();
+  for(let mm=0;mm<=L;mm+=5){ const y=midY+(Dloc(mm)/2)*yScale; const X=x2px(mm); if(mm===0)ctx.moveTo(X,y); else ctx.lineTo(X,y); }
+  ctx.stroke();
+  const yTop0 = midY-(Dloc(0)/2)*yScale, yBot0 = midY+(Dloc(0)/2)*yScale;
+  ctx.beginPath(); ctx.moveTo(x2px(0), yTop0); ctx.lineTo(x2px(0), yBot0); ctx.stroke();
+
+  /* Chimenea */
+  const yTop = midY - (Dloc(state.x)/2)*yScale;
+  const chimHpx = state.y*yScale*0.35, chimW=12;
+  ctx.fillStyle="#cfe1ff"; ctx.strokeStyle="#a9c6ff";
+  ctx.fillRect(x2px(state.x)-chimW/2, yTop-chimHpx, chimW, chimHpx);
+  ctx.strokeRect(x2px(state.x)-chimW/2, yTop-chimHpx, chimW, chimHpx);
+
+  /* Embocadura (circular) */
+  const r_px=(Math.min(state.d, Dloc(state.x))/2)*yScale;
+  ctx.beginPath(); ctx.lineWidth=2; ctx.strokeStyle="#ffffff"; ctx.fillStyle="#ffffff12";
+  ctx.arc(x2px(state.x), midY, r_px, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+}
+
+/* =================== Gráfico =================== */
+function drawDeltaChart(canvas, Li, deltaBase, deltaInv){
+  const ctx=canvas.getContext('2d'); const w=canvas.width, h=canvas.height; ctx.clearRect(0,0,w,h);
+  if(!Li || Li.length===0){ return; }
+
+  const idx = Array.from({length:Li.length}, (_,i)=>i).sort((i,j)=>Li[i]-Li[j]);
+  const Li_sorted = idx.map(i=>Li[i]);
+  const mapVals = (vals)=> Array.isArray(vals) ? idx.filter(i=>i<vals.length).map(i=>vals[i]) : null;
+  const deltaBaseS = mapVals(deltaBase);
+  const deltaInvS  = mapVals(deltaInv);
+
+  const pad={l:66,r:14,t:16,b:68};
+  const xMin = Li_sorted[0], xMax = Li_sorted[Li_sorted.length-1];
+  const x2 = v => pad.l + (w-pad.l-pad.r) * ((v - xMin) / Math.max(1e-9,(xMax - xMin)));
+
+  const collect = [];
+  if(deltaBaseS) collect.push(...deltaBaseS.filter(Number.isFinite));
+  if(deltaInvS)  collect.push(...deltaInvS.filter(Number.isFinite));
+  let yMin = collect.length? Math.min(...collect) : -1;
+  let yMax = collect.length? Math.max(...collect) :  1;
+  if(yMin===yMax){ yMin-=1; yMax+=1; }
+  const Ytarget = Math.max(Math.abs(yMin), Math.abs(yMax));
+  const rawStep = Ytarget/5;
+  const p = Math.pow(10, Math.floor(Math.log10(rawStep||1)));
+  const m = rawStep/p;
+  let f=1; if(m<=1)f=1; else if(m<=2)f=2; else if(m<=2.5)f=2.5; else if(m<=5)f=5; else f=10;
+  const step=f*p;
+  const yLo = -5*step, yHi = 5*step;
+  const y2 = v => h-pad.b - (h-pad.t-pad.b) * ((v - yLo) / Math.max(1e-9,(yHi - yLo)));
+
+  /* Guías y ticks */
+  const gCol="#44506a";
+  ctx.strokeStyle=gCol; ctx.lineWidth=1;
+  ctx.fillStyle="#ffffff"; ctx.font="16px system-ui"; ctx.textAlign="center"; ctx.textBaseline="alphabetic";
+  for(let i=0;i<Li_sorted.length;i++){
+    const x=x2(Li_sorted[i]); ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,h-pad.b); ctx.stroke();
+    ctx.fillText(Math.round(Li_sorted[i]).toString(), x, h - pad.b + 18);
+  }
+  for(let k=-5;k<=5;k++){
+    const vTick=k*step, y=y2(vTick);
+    ctx.beginPath(); ctx.moveTo(pad.l-4,y); ctx.lineTo(w-pad.r,y);
+    ctx.strokeStyle = (k===0 ? "#ffffff" : gCol);
+    ctx.stroke();
+    ctx.fillStyle="#ffffff"; ctx.textAlign="right"; ctx.textBaseline="middle";
+    const txt = (k===0 ? "0" : vTick.toFixed(1));
+    ctx.fillText(txt, pad.l - 10, y);
+  }
+  ctx.strokeStyle="#ffffff"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,h-pad.b); ctx.lineTo(w-pad.r,h-pad.b); ctx.stroke();
+  ctx.fillStyle="#ffffff"; ctx.font="16px system-ui"; ctx.textAlign="center"; ctx.textBaseline="alphabetic";
+  ctx.fillText("L (mm)", w/2, h - pad.b + 42);
+
+  const COL_BASE = getComputedStyle(document.documentElement).getPropertyValue('--line-top').trim();
+  const COL_INV  = getComputedStyle(document.documentElement).getPropertyValue('--line-inv').trim();
+  const LINE_W = 3; const DASH_INV = [10, 6];
+
+  function drawSeries(vals, stroke, fill, dashPattern=null){
+    if(!vals || vals.length===0) return;
+    const N = Math.min(Li_sorted.length, vals.length);
+    const ctx2 = ctx;
+    ctx2.setLineDash(dashPattern || []);
+    ctx2.strokeStyle=stroke; ctx2.lineWidth=LINE_W;
+    ctx2.beginPath();
+    for(let i=0;i<N;i++){ const X=x2(Li_sorted[i]), Y=y2(vals[i]); if(i===0) ctx2.moveTo(X,Y); else ctx2.lineTo(X,Y); }
+    ctx2.stroke();
+    ctx2.setLineDash([]);
+    ctx2.fillStyle=fill || stroke;
+    for(let i=0;i<N;i++){ const X=x2(Li_sorted[i]), Y=y2(vals[i]); ctx2.beginPath(); ctx2.arc(X,Y,3,0,Math.PI*2); ctx2.fill(); }
+  }
+  drawSeries(deltaBaseS, COL_BASE, COL_BASE);
+  drawSeries(deltaInvS,  COL_INV,  COL_INV, DASH_INV);
+}
+
+/* =================== Helpers =================== */
+function byId(id){return document.getElementById(id)}
+function setText(id, v){ byId(id).textContent = `${(+v).toFixed(1)}` }
+function syncTexts(){
+  setText('d_base_val', base.d); setText('x_base_val', base.x); setText('y_base_val', base.y);
+  setText('a_base_val', base.a); setText('Dt_base_val', base.Dt);
+  setText('d_inv_val', inv.d); setText('x_inv_val', inv.x); setText('y_inv_val', inv.y);
+  setText('a_inv_val', inv.a); setText('Dt_inv_val', inv.Dt);
+}
+
+/* IDs visibles solo en modo Visualización */
+function updateIdBadges(){
+  const show = (mode==='vis');
+  byId('id_base_badge').style.display = show ? 'inline-flex' : 'none';
+  byId('id_inv_badge').style.display  = show ? 'inline-flex' : 'none';
+  byId('id_base_badge').textContent = currentBaseId ? `ID ${currentBaseId}` : 'ID —';
+  byId('id_inv_badge').textContent  = currentInvId  ? `ID ${currentInvId}`  : 'ID —';
+}
+
+/* Mostrar/ocultar gráfico según modo */
+function setChartVisible(show){
+  const box = byId('chartBox');
+  box.style.display = show ? 'block' : 'none';
+  if(!show){ const cv = byId('cv_inh'); const ctx=cv.getContext('2d'); ctx.clearRect(0,0,cv.width,cv.height); }
+}
+
+/* =================== Locks (Fijo/Variable) =================== */
+function updateLocksFromDOM(){
+  const params=['d','x','y','a','Dt'];
+  for(const p of params){
+    const gB = document.querySelectorAll(`input[name=m_${p}_base]`);
+    const gI = document.querySelectorAll(`input[name=m_${p}_inv]`);
+    if(gB.length){ locks.base[p] = gB[0].checked; }
+    if(gI.length){ locks.inv[p]  = gI[0].checked; }
+  }
+}
+function wireMiniModes(){
+  const radios = document.querySelectorAll('.miniModes input[type=radio]');
+  radios.forEach(r=>{
+    r.addEventListener('change', ()=>{
+      updateLocksFromDOM();
+      if(mode==='vis'){ previewChart(); }
+    });
+  });
+}
+
+/* ========== Curvas (cacheadas) ========== */
+async function getCurve(kind, id){
+  const cache = curvesCache[kind];
+  if(cache.has(id)) return cache.get(id);
+  const data = await jget(`${API}/curve/${id}`);
+  cache.set(id, { Li:data.Li, delta:data.delta });
+  return cache.get(id);
+}
+
+/* =================== Nearest snapshot (normalizado y ANCLADO) =================== */
+function nearestSnapshot(kind, target, lockFlags, anchorKey=null){
+  const list = snapshots[kind] || [];
+  if(list.length===0) return null;
+
+  /* tolerancia para parámetros en modo Fijo (absoluta en mm) */
+  const tol = { d:0.06, x:0.6, y:0.06, a:0.6, Dt:0.06 };
+
+  // 1) filtra por parámetros Fijos
+  const candidates = [];
+  outer: for(const row of list){
+    const p=row.params;
+    if(lockFlags.d  && Math.abs(p.d  - target.d )>tol.d ) continue outer;
+    if(lockFlags.x  && Math.abs(p.x  - target.x )>tol.x ) continue outer;
+    if(lockFlags.y  && Math.abs(p.y  - target.y )>tol.y ) continue outer;
+    if(lockFlags.a  && Math.abs(p.a  - target.a )>tol.a ) continue outer;
+    if(lockFlags.Dt && Math.abs(p.Dt - target.Dt)>tol.Dt) continue outer;
+    candidates.push(row);
+  }
+  if(candidates.length===0) return null;
+
+  // 2) si hay ancla (parámetro que está moviendo el usuario): primero minimiza esa diferencia
+  let pool = candidates;
+  if(anchorKey){
+    let bestAnchor = Infinity;
+    for(const row of candidates){
+      const rng = RANGES[anchorKey][1]-RANGES[anchorKey][0];
+      const dA = Math.abs(row.params[anchorKey] - target[anchorKey]) / Math.max(1e-9, rng);
+      if(dA < bestAnchor) bestAnchor = dA;
+    }
+    const EPS = 1e-9;
+    pool = candidates.filter(row=>{
+      const rng = RANGES[anchorKey][1]-RANGES[anchorKey][0];
+      const dA = Math.abs(row.params[anchorKey] - target[anchorKey]) / Math.max(1e-9, rng);
+      return dA <= bestAnchor + EPS;
+    });
+  }
+
+  // 3) entre el pool, minimiza distancia euclidiana NORMALIZADA
+  let best=null, bestScore=Infinity;
+  for(const row of pool){
+    const p=row.params;
+    let s=0;
+    for(const k of ['d','x','y','a','Dt']){
+      if(lockFlags[k]) continue;
+      const rng = RANGES[k][1]-RANGES[k][0];
+      const diff = (p[k] - target[k]) / Math.max(1e-9, rng);
+      s += diff*diff;
+    }
+    if(s < bestScore){ bestScore=s; best=row; }
+  }
+  if(!best) best = pool[0];
+  return { id:best.id, params:best.params };
+}
+
+/* =================== Vista previa (solo para toggles) =================== */
+async function previewChart(){
+  const nb = nearestSnapshot('base', base, locks.base, null);
+  const ni = nearestSnapshot('inv',  inv,  locks.inv,  null);
+  let Li=null, dB=null, dI=null;
+  if(nb){ const cb = await getCurve('base', nb.id); Li = cb.Li; dB = cb.delta; currentBaseId = nb.id; }
+  if(ni){ const ci = await getCurve('inv',  ni.id); if(!Li) Li=ci.Li; dI = ci.delta; currentInvId = ni.id; }
+  drawDeltaChart(byId('cv_inh'), Li || [], dB || [], dI || []);
+  updateIdBadges();
+}
+
+/* =================== Carga por ID =================== */
+async function loadAndPlotByBaseId(id, alsoSyncInv=true){
+  const pair = await jget(`${API}/best_pair_for_base/${id}`);
+
+  if(pair.base && pair.base.params){
+    const p = pair.base.params;
+    base.d=p.d; base.x=p.x; base.y=p.y; base.a=p.a; base.Dt=p.Dt; currentBaseId=pair.base.id;
+    byId('d_base').value=base.d; byId('x_base').value=base.x; byId('y_base').value=base.y; byId('a_base').value=base.a; byId('Dt_base').value=base.Dt;
+    syncTexts(); drawFlute(byId('cv_base'), base, true);
+  }
+  if(alsoSyncInv && pair.inv && pair.inv.params){
+    const q = pair.inv.params;
+    inv.d=q.d; inv.x=q.x; inv.y=q.y; inv.a=q.a; inv.Dt=q.Dt; currentInvId=pair.inv.id;
+    byId('d_inv').value=inv.d; byId('x_inv').value=inv.x; byId('y_inv').value=inv.y; byId('a_inv').value=inv.a; byId('Dt_inv').value=inv.Dt;
+    syncTexts(); drawFlute(byId('cv_inv'), inv, false);
+  }
+  drawDeltaChart(byId('cv_inh'), pair.Li, pair.delta_base, pair.delta_inv || []);
+  updateIdBadges();
+}
+async function loadAndPlotByInvId(id, alsoSyncBase=true){
+  const pair = await jget(`${API}/best_pair_for_inv/${id}`);
+
+  if(pair.inv && pair.inv.params){
+    const p = pair.inv.params;
+    inv.d=p.d; inv.x=p.x; inv.y=p.y; inv.a=p.a; inv.Dt=p.Dt; currentInvId=pair.inv.id;
+    byId('d_inv').value=inv.d; byId('x_inv').value=inv.x; byId('y_inv').value=inv.y; byId('a_inv').value=inv.a; byId('Dt_inv').value=inv.Dt;
+    syncTexts(); drawFlute(byId('cv_inv'), inv, false);
+  }
+  if(alsoSyncBase && pair.base && pair.base.params){
+    const q = pair.base.params;
+    base.d=q.d; base.x=q.x; base.y=q.y; base.a=q.a; base.Dt=q.Dt; currentBaseId=pair.base.id;
+    byId('d_base').value=base.d; byId('x_base').value=base.x; byId('y_base').value=base.y; byId('a_base').value=base.a; byId('Dt_base').value=base.Dt;
+    syncTexts(); drawFlute(byId('cv_base'), base, true);
+  }
+  drawDeltaChart(byId('cv_inh'), pair.Li, pair.delta_base || [], pair.delta_inv);
+  updateIdBadges();
+}
+
+/* =================== SNAP en modo Visualización / Libre en modo Cálculo =================== */
+function sliderGuard(kind, key, e){
+  if(mode==='vis' && locks[kind][key]){ e.target.value = (kind==='base' ? base[key] : inv[key]); return true; }
+  return false;
+}
+
+async function handleSlider(kind, key, e){
+  const st = (kind==='base') ? base : inv;
+  if(sliderGuard(kind,key,e)) return;
+
+  const val = +e.target.value;
+  st[key] = val;
+  syncTexts();
+
+  if(mode === 'vis'){
+    await snapToNearestByKey(kind,key);  // mantiene comportamiento de visualización
+  }else{
+    // modo cálculo: NO snap, NO cambios cruzados, NO gráfico
+    if(kind==='base'){ drawFlute(byId('cv_base'), base, true); }
+    else{ drawFlute(byId('cv_inv'), inv, false); }
+  }
+}
+
+async function snapToNearestByKey(kind, key){
+  const target = (kind==='base') ? base : inv;
+  const snap = nearestSnapshot(kind, target, locks[kind], key);
+  if(!snap){ await previewChart(); return; }
+  if(kind==='base'){
+    await loadAndPlotByBaseId(snap.id, true);
+  }else{
+    await loadAndPlotByInvId(snap.id, true);
+  }
+}
+
+/* =================== Sliders =================== */
+function wireSliders(){
+  /* ----- BASE ----- */
+  byId('d_base').addEventListener('input', e=>handleSlider('base','d',e));
+  byId('x_base').addEventListener('input', e=>handleSlider('base','x',e));
+  byId('y_base').addEventListener('input', e=>handleSlider('base','y',e));
+  byId('a_base').addEventListener('input', e=>handleSlider('base','a',e));
+  byId('Dt_base').addEventListener('input', e=>handleSlider('base','Dt',e));
+
+  /* ----- INVERSA ----- */
+  byId('d_inv').addEventListener('input', e=>handleSlider('inv','d',e));
+  byId('x_inv').addEventListener('input', e=>handleSlider('inv','x',e));
+  byId('y_inv').addEventListener('input', e=>handleSlider('inv','y',e));
+  byId('a_inv').addEventListener('input', e=>handleSlider('inv','a',e));
+  byId('Dt_inv').addEventListener('input', e=>handleSlider('inv','Dt',e));
+}
+
+/* =================== Botones =================== */
+function setBusy(on){ byId('busy').style.display = on? 'inline' : 'none';
+  byId('btn_calc_base').disabled=on; byId('btn_calc_inv').disabled=on; byId('btn_pair').disabled=on; }
+function collect(kind){
+  const p = (kind==='base'? base : inv);
+  return {kind, L:570, Di:18, d:p.d, x:p.x, y:p.y, a:p.a, Dt:p.Dt};
+}
+function wireButtons(){
+  byId('btn_calc_base').addEventListener('click', async ()=>{
+    if(mode!=='calc') return;
+    try{ setBusy(true); const res = await jpost(`${API}/compute_curve`, collect('base'));
+      if(res.conflict){ alert("Esta geometría ya está calculada."); }
+      snapshots = await jget(`${API}/list_snapshots`); setBusy(false);
+    }catch(err){ setBusy(false); alert("Error: "+err); }
+  });
+  byId('btn_calc_inv').addEventListener('click', async ()=>{
+    if(mode!=='calc') return;
+    try{ setBusy(true); const res = await jpost(`${API}/compute_curve`, collect('inv'));
+      if(res.conflict){ alert("Esta geometría ya está calculada."); }
+      snapshots = await jget(`${API}/list_snapshots`); setBusy(false);
+    }catch(err){ setBusy(false); alert("Error: "+err); }
+  });
+  byId('btn_pair').addEventListener('click', async ()=>{
+    if(mode!=='calc') return;
+    try{ setBusy(true); await jpost(`${API}/pair_optimals`, {}); setBusy(false); }
+    catch(err){ setBusy(false); alert("Error: "+err); }
+  });
+
+  /* === Buscador por ID === */
+  byId('btn_find_base').addEventListener('click', async ()=>{
+    const id = +byId('id_lookup').value;
+    if(!Number.isFinite(id) || id<=0){ alert('Ingresa un ID válido (>0).'); return; }
+    try{
+      byId('mode_vis').checked = true; mode='vis'; setChartVisible(true);
+      await loadAndPlotByBaseId(id, true);
+    }catch(err){
+      console.error(err); alert('No se pudo cargar la Base con ese ID.');
+    }
+  });
+  byId('btn_find_inv').addEventListener('click', async ()=>{
+    const id = +byId('id_lookup').value;
+    if(!Number.isFinite(id) || id<=0){ alert('Ingresa un ID válido (>0).'); return; }
+    try{
+      byId('mode_vis').checked = true; mode='vis'; setChartVisible(true);
+      await loadAndPlotByInvId(id, true);
+    }catch(err){
+      console.error(err); alert('No se pudo cargar la Inversa con ese ID.');
+    }
+  });
+}
+
+/* =================== Chips toggles (solo UI) =================== */
+function wireVisChips(){
+  document.querySelectorAll('.rr-chip').forEach(ch=>{
+    ch.addEventListener('click', ()=> ch.classList.toggle('active'));
+  });
+}
+
+/* =================== Modo =================== */
+function wireMode(){
+  const vis=byId('mode_vis'), calc=byId('mode_calc');
+  vis.addEventListener('change', ()=>{ if(vis.checked){
+      mode='vis';
+      setChartVisible(true);
+      updateLocksFromDOM();
+      updateIdBadges();
+      previewChart();
+  }});
+  calc.addEventListener('change', ()=>{ if(calc.checked){
+      mode='calc';
+      updateIdBadges();
+      setChartVisible(false);   // ocultar gráfico completamente
+  }});
+}
+
+/* =================== Init =================== */
+async function init(){
+  wireSliders(); wireButtons(); wireMode(); wireMiniModes(); wireVisChips(); updateLocksFromDOM(); syncTexts();
+  setUniformSliderWidth();
+  drawFlute(byId('cv_base'), base, true); drawFlute(byId('cv_inv'), inv, false);
+
+  try{
+    snapshots = await jget(`${API}/list_snapshots`);
+    if(snapshots.base.length>0){
+      const firstId = snapshots.base[0].id;
+      await loadAndPlotByBaseId(firstId, true);
+    }else if(snapshots.inv.length>0){
+      const firstId = snapshots.inv[0].id;
+      await loadAndPlotByInvId(firstId, true);
+    }else{
+      drawDeltaChart(byId('cv_inh'), [], [], []);
+      const note = document.createElement('div');
+      note.className='muted'; note.textContent='No hay geometrías guardadas para visualizar.';
+      document.getElementById('cv_inh').parentElement.appendChild(note);
+    }
+    updateIdBadges();
+  }catch(e){ console.error(e); }
+}
+init();
+</script>
+</body>
+</html>
